@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
+import { Routes, Route } from 'react-router-dom';
 import './App.css';
 import NewsList from './components/NewsList';
 import NewsHeader from './components/NewsHeader';
 import NewsFilters from './components/NewsFilters';
 import NewsFooter from './components/NewsFooter';
+import NewsDetail from './components/NewsDetail';
 
 function App() {
   const [news, setNews] = useState([]);
@@ -14,14 +16,21 @@ function App() {
     category: 'general',
     dateRange: ''
   });
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   
   useEffect(() => {
     fetchNews();
   }, []);
   
-  const fetchNews = async (filterParams = {}) => {
+  const fetchNews = async (filterParams = {}, reset = true) => {
     try {
-      setLoading(true);
+      if (reset) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
       
       // Build query string based on filters
       const params = new URLSearchParams();
@@ -46,7 +55,15 @@ function App() {
       const data = await response.json();
       
       if (data.success) {
-        setNews(data.articles);
+        if (reset) {
+          setNews(data.articles);
+          setPage(1);
+          setHasMore(data.articles.length === 10); // Assuming 10 items means there might be more
+        } else {
+          setNews(prev => [...prev, ...data.articles]);
+          setPage(prev => prev + 1);
+          setHasMore(data.articles.length === 10);
+        }
       } else {
         setError(data.message);
       }
@@ -55,6 +72,7 @@ function App() {
       console.error('Error fetching news:', err);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   };
   
@@ -67,19 +85,38 @@ function App() {
     fetchNews(filters);
   };
   
+  const loadMore = () => {
+    if (!loadingMore && hasMore) {
+      fetchNews(filters, false);
+    }
+  };
+  
   return (
     <div className="App">
       <NewsHeader />
       <main>
-        <div className="container">
-          <NewsFilters onFilterChange={handleFilterChange} />
-        </div>
-        <NewsList 
-          news={news} 
-          loading={loading} 
-          error={error} 
-          onRefresh={handleRefresh} 
-        />
+        <Routes>
+          <Route 
+            path="/" 
+            element={
+              <>
+                <div className="container">
+                  <NewsFilters onFilterChange={handleFilterChange} initialFilters={filters} />
+                </div>
+                <NewsList 
+                  news={news} 
+                  loading={loading} 
+                  error={error} 
+                  onRefresh={handleRefresh} 
+                  loadMore={loadMore}
+                  hasMore={hasMore}
+                  loadingMore={loadingMore}
+                />
+              </>
+            } 
+          />
+          <Route path="/news/:id" element={<NewsDetail />} />
+        </Routes>
       </main>
       <NewsFooter />
     </div>

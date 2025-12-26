@@ -1,10 +1,14 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
-const NewsItem = ({ article }) => {
+const NewsItem = ({ article, index }) => {
   const formatDate = (dateString) => {
     const options = { year: 'numeric', month: 'long', day: 'numeric' };
     return new Date(dateString).toLocaleDateString(undefined, options);
   };
+
+  // Generate a unique ID for the article
+  const articleId = index !== undefined ? index.toString() : article.title?.toLowerCase().replace(/[^a-zA-Z0-9]/g, '-') || 'unknown';
 
   return (
     <article className="news-item">
@@ -15,9 +19,9 @@ const NewsItem = ({ article }) => {
       )}
       <div className="news-content">
         <h3 className="news-title">
-          <a href={article.url} target="_blank" rel="noopener noreferrer">
+          <Link to={`/news/${articleId}`} className="news-link">
             {article.title}
-          </a>
+          </Link>
         </h3>
         <p className="news-description">{article.description}</p>
         <div className="news-meta">
